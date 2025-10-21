@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker Demo - Task Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .docker-info {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .docker-info h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        .docker-info ul {
+            margin-left: 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+        .docker-info li {
+            margin-bottom: 5px;
+        }
+        .docker-info code {
+            background: #e8eaf6;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        .add-task {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .task-list {
+            list-style: none;
+        }
+        .task-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .task-item:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+            border-color: #667eea;
+        }
+        .task-item.completed {
+            opacity: 0.6;
+            background: #e8f5e9;
+        }
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #666;
+        }
+        .task-text {
+            flex: 1;
+            font-size: 16px;
+        }
+        .task-text strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #333;
+        }
+        .task-text small {
+            color: #666;
+            font-size: 14px;
+        }
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+        .delete-btn {
+            background: #ff4757;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        .delete-btn:hover {
+            background: #ff3838;
+        }
+        .status {
+            text-align: center;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            animation: fadeIn 0.5s;
+        }
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeaa7;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+        @media (max-width: 600px) {
+            .add-task {
+                flex-direction: column;
+            }
+            input[type="text"] {
+                width: 100%;
+            }
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐳 Docker Container Demo</h1>
+        
+        <div class="docker-info">
+            <h3>✨ Lợi ích Docker được thể hiện:</h3>
+            <ul>
+                <li>✅ <strong>3 containers riêng biệt</strong>: Frontend (Nginx), Backend (Node.js), Database (PostgreSQL)</li>
+                <li>✅ <strong>Dễ triển khai</strong>: Chỉ cần <code>docker-compose up</code></li>
+                <li>✅ <strong>Tính di động</strong>: Chạy giống nhau trên mọi môi trường</li>
+                <li>✅ <strong>Độc lập</strong>: Mỗi service có môi trường riêng</li>
+                <li>✅ <strong>Dễ mở rộng</strong>: Scale từng service độc lập</li>
+            </ul>
+        </div>
+
+        <div id="status" class="status loading">Đang kết nối tới Backend...</div>
+
+        <div class="add-task">
+            <input type="text" id="taskInput" placeholder="Nhập tên task..." />
+            <input type="text" id="descInput" placeholder="Mô tả (tùy chọn)" />
+            <button onclick="addTask()">➕ Thêm Task</button>
+        </div>
+
+        <ul id="taskList" class="task-list">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                <p>Chưa có task nào. Hãy thêm task đầu tiên!</p>
+            </div>
+        </ul>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+
+        async function checkConnection() {
+            try {
+                const response = await fetch('http://localhost:3000/health');
+                if (response.ok) {
+                    showStatus('✅ Kết nối thành công với Backend & Database!', 'connected');
+                    loadTasks();
+                }
+            } catch (error) {
+                showStatus('❌ Không thể kết nối với Backend. Hãy chắc chắn đã chạy docker-compose up', 'error');
+                console.error('Connection error:', error);
+            }
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            
+            if (type === 'connected') {
+                setTimeout(() => {
+                    status.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_URL}/tasks`);
+                const tasks = await response.json();
+                displayTasks(tasks);
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+            }
+        }
+
+        function displayTasks(tasks) {
+            const taskList = document.getElementById('taskList');
+            
+            if (tasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <p>Chưa có task nào. Hãy thêm task đầu tiên!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            taskList.innerHTML = '';
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''}`;
+                li.innerHTML = `
+                    <input type="checkbox" class="task-checkbox" 
+                           ${task.completed ? 'checked' : ''} 
+                           onchange="toggleTask(${task.id}, ${!task.completed})">
+                    <div class="task-text">
+                        <strong>${escapeHtml(task.title)}</strong>
+                        ${task.description ? `<small>${escapeHtml(task.description)}</small>` : ''}
+                    </div>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">🗑️ Xóa</button>
+                `;
+                taskList.appendChild(li);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function addTask() {
+            const title = document.getElementById('taskInput').value.trim();
+            const description = document.getElementById('descInput').value.trim();
+            
+            if (!title) {
+                alert('⚠️ Vui lòng nhập tên task!');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ title, description }),
+                });
+                
+                if (response.ok) {
+                    document.getElementById('taskInput').value = '';
+                    document.getElementById('descInput').value = '';
+                    showStatus('✅ Đã thêm task thành công!', 'connected');
+                    loadTasks();
+                }
+            } catch (error) {
+                console.error('Error adding task:', error);
+                alert('❌ Không thể thêm task!');
+            }
+        }
+
+        async function toggleTask(id, completed) {
+            try {
+                await fetch(`${API_URL}/tasks/${id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ completed }),
+                });
+                loadTasks();
+            } catch (error) {
+                console.error('Error updating task:', error);
+            }
+        }
+
+        async function deleteTask(id) {
+            if (!confirm('❓ Bạn có chắc muốn xóa task này?')) {
+                return;
+            }
+            
+            try {
+                await fetch(`${API_URL}/tasks/${id}`, {
+                    method: 'DELETE',
+                });
+                showStatus('✅ Đã xóa task!', 'connected');
+                loadTasks();
+            } catch (error) {
+                console.error('Error deleting task:', error);
+            }
+        }
+
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        document.getElementById('descInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        checkConnection();
+    </script>
+</body>
+</html>
