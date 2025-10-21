@@ -1,0 +1,14 @@
+{
+  "name": "docker-demo",
+  "version": "1.0.0",
+  "scripts": {
+    "install:backend": "cd backend && npm install",
+    "install:frontend": "cd frontend && npm install",
+    "start:backend": "cd backend && node server.js",
+    "start:frontend": "cd frontend && npx serve -s .",
+    "build": "npm run install:backend && npm run install:frontend"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
